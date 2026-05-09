@@ -27,7 +27,7 @@
             <div class="main-stats">
                 <div>
                     <h2 id="nivel-text">Nível 1</h2>
-                    <p id="xp-text">20 / 100 XP</p>
+                    <p id="xp-text">0 / 100 XP</p>
                 </div>
                 <div class="streak-badge">
                     <i data-lucide="flame"></i>
@@ -51,29 +51,30 @@
         </div>
         
         <div class="card">
-            <h3>Próximo Treino</h3>
-            <p class="dim-text">Foque em superar as repetições do último treino.</p>
-            <button onclick="trocar('treino')" class="btn-primary">Começar Treino</button>
+            <h3>Treino de Hoje</h3>
+            <p class="dim-text">Adicione múltiplos exercícios e supere suas marcas.</p>
+            <button onclick="trocar('treino')" class="btn-primary">Montar Sessão</button>
         </div>
     </section>
 
     <section id="treino" class="hidden">
         <div class="workout-header">
             <h2>Sessão Ativa</h2>
-            <button onclick="addExercicioModal()" class="btn-outline">+ Exercício</button>
+            <button onclick="abrirModal()" class="btn-outline">+ Adicionar Exercício</button>
         </div>
         
         <div id="active-workout-container">
             </div>
 
-        <button onclick="finalizarTreino()" class="btn-finish">Finalizar e Salvar</button>
-        <button onclick="cancelarTreino()" class="btn-cancel">Cancelar</button>
+        <div id="workout-actions" class="hidden">
+            <button onclick="finalizarTreino()" class="btn-finish">Finalizar Treino</button>
+            <button onclick="cancelarTreino()" class="btn-cancel">Descartar</button>
+        </div>
     </section>
 
     <section id="historico" class="hidden">
         <h2>Sua Evolução</h2>
-        <div id="history-list">
-            </div>
+        <div id="history-list"></div>
     </section>
 </div>
 
@@ -85,34 +86,29 @@
 
 <div id="modal-ex" class="modal hidden">
     <div class="modal-content">
-        <h3>Escolha o Exercício</h3>
+        <h3>Lista de Exercícios</h3>
+        <p class="dim-text">Toque para adicionar à sua sessão.</p>
         <div class="exercise-grid">
-            <button onclick="selecionarEx('Push-ups', 'Peito')">Flexão Clássica</button>
-            <button onclick="selecionarEx('Diamond Push-ups', 'Tríceps')">Flexão Diamante</button>
-            <button onclick="selecionarEx('Pull-ups', 'Costas')">Barra Fixa</button>
-            <button onclick="selecionarEx('Chin-ups', 'Bíceps')">Barra Supinada</button>
-            <button onclick="selecionarEx('Dips', 'Tríceps/Peito')">Paralelas</button>
-            <button onclick="selecionarEx('Squats', 'Pernas')">Agachamento</button>
-            <button onclick="selecionarEx('Leg Raises', 'Core')">Elevação de Pernas</button>
+            <button onclick="selecionarEx('Flexão Clássica', 'Peito')">Flexão</button>
+            <button onclick="selecionarEx('Flexão Diamante', 'Tríceps')">Diamante</button>
+            <button onclick="selecionarEx('Barra Fixa', 'Costas')">Barra Fixa</button>
+            <button onclick="selecionarEx('Barra Supinada', 'Bíceps')">Chin-up</button>
+            <button onclick="selecionarEx('Paralelas', 'Tríceps/Peito')">Paralelas</button>
+            <button onclick="selecionarEx('Agachamento', 'Pernas')">Squat</button>
+            <button onclick="selecionarEx('Elevação Pernas', 'Core')">Leg Raise</button>
             <button onclick="selecionarEx('Muscle Up', 'Explosão')">Muscle Up</button>
         </div>
-        <button onclick="fecharModal()" class="btn-cancel">Fechar</button>
+        <button onclick="fecharModal()" class="btn-primary">Confirmar Seleção</button>
     </div>
 </div>
 
 <script>
-// --- BANCO DE DADOS LOCAL ---
 let state = {
-    xp: 0,
-    nivel: 1,
-    streak: 0,
-    calendar: [],
-    history: [],
-    pesoHist: [],
+    xp: 0, nivel: 1, streak: 0,
+    calendar: [], history: [], pesoHist: [],
     activeWorkout: []
 };
 
-// --- INICIALIZAÇÃO ---
 function init() {
     const saved = localStorage.getItem('evoPro_data');
     if (saved) state = JSON.parse(saved);
@@ -124,38 +120,25 @@ function save() {
     localStorage.setItem('evoPro_data', JSON.stringify(state));
 }
 
-// --- NAVEGAÇÃO ---
 function trocar(tab) {
     document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-    
     document.getElementById(tab).classList.remove('hidden');
     document.getElementById('nav-' + tab).classList.add('active');
-    
-    if(tab === 'treino' && state.activeWorkout.length === 0) {
-        addExercicioModal();
-    }
-    renderHistory();
+    if(tab === 'historico') renderHistory();
 }
 
-// --- LÓGICA DE TREINO ---
-function addExercicioModal() {
-    document.getElementById('modal-ex').classList.remove('hidden');
-}
-
-function fecharModal() {
-    document.getElementById('modal-ex').classList.add('hidden');
-}
+function abrirModal() { document.getElementById('modal-ex').classList.remove('hidden'); }
+function fecharModal() { document.getElementById('modal-ex').classList.add('hidden'); }
 
 function selecionarEx(nome, grupo) {
     const novoEx = {
-        id: Date.now(),
+        id: Date.now() + Math.random(),
         nome: nome,
         grupo: grupo,
-        sets: [{ reps: 10, peso: 0 }] // Inicia com uma série padrão
+        sets: [{ reps: 10, peso: 0 }]
     };
     state.activeWorkout.push(novoEx);
-    fecharModal();
     renderActiveWorkout();
 }
 
@@ -173,6 +156,15 @@ function updateSet(exId, setIdx, field, val) {
 
 function renderActiveWorkout() {
     const container = document.getElementById('active-workout-container');
+    const actions = document.getElementById('workout-actions');
+    
+    if(state.activeWorkout.length === 0) {
+        container.innerHTML = "<p class='dim-text'>Nenhum exercício adicionado.</p>";
+        actions.classList.add('hidden');
+        return;
+    }
+
+    actions.classList.remove('hidden');
     container.innerHTML = state.activeWorkout.map(ex => `
         <div class="card workout-item">
             <div class="ex-header">
@@ -180,7 +172,7 @@ function renderActiveWorkout() {
                 <small>${ex.grupo}</small>
             </div>
             <div class="sets-labels">
-                <span>Série</span><span>Reps</span><span>Peso (kg)</span>
+                <span>Série</span><span>Reps</span><span>Kg (+P)</span>
             </div>
             ${ex.sets.map((set, i) => `
                 <div class="set-row">
@@ -189,76 +181,56 @@ function renderActiveWorkout() {
                     <input type="number" value="${set.peso}" onchange="updateSet(${ex.id}, ${i}, 'peso', this.value)">
                 </div>
             `).join('')}
-            <button onclick="addSet(${ex.id})" class="btn-add-set">+ Adicionar Série</button>
+            <button onclick="addSet(${ex.id})" class="btn-add-set">+ Série</button>
         </div>
     `).join('');
 }
 
 function finalizarTreino() {
-    if(state.activeWorkout.length === 0) return;
-
     const volumeTotal = state.activeWorkout.reduce((acc, ex) => 
         acc + ex.sets.reduce((sAcc, s) => sAcc + (s.reps * (s.peso || 1)), 0), 0);
 
-    const treinoFinalizado = {
+    state.history.unshift({
         data: new Date().toLocaleDateString('pt-BR'),
-        exercicios: [...state.activeWorkout],
+        exercicios: JSON.parse(JSON.stringify(state.activeWorkout)),
         volume: volumeTotal
-    };
+    });
 
-    state.history.unshift(treinoFinalizado);
     state.activeWorkout = [];
     state.calendar.push(1);
     state.streak++;
-    
-    // Ganho de XP baseado no volume (simplificado)
-    ganharXP(Math.floor(volumeTotal / 10) + 20);
-    
-    alert("Treino salvo! Progresso registrado.");
+    ganharXP(Math.floor(volumeTotal / 5) + 20);
     trocar('home');
     updateUI();
 }
 
 function cancelarTreino() {
-    if(confirm("Deseja descartar este treino?")) {
+    if(confirm("Descartar treino?")) {
         state.activeWorkout = [];
-        trocar('home');
+        renderActiveWorkout();
     }
 }
 
-// --- PROGRESSÃO E UI ---
 function ganharXP(val) {
     state.xp += val;
-    while(state.xp >= 100) {
-        state.xp -= 100;
-        state.nivel++;
-        alert("🎉 LEVEL UP! Você está mais forte.");
-    }
+    while(state.xp >= 100) { state.xp -= 100; state.nivel++; alert("Level Up!"); }
     save();
 }
 
 function salvarPeso() {
     const p = document.getElementById('pesoHoje').value;
-    if(!p) return;
-    state.pesoHist.push({ data: new Date().toLocaleDateString(), valor: p });
-    state.xp += 5;
-    updateUI();
+    if(p) {
+        state.pesoHist.push({ valor: p });
+        updateUI();
+    }
 }
 
 function renderHistory() {
     const container = document.getElementById('history-list');
-    container.innerHTML = state.history.slice(0, 10).map(h => `
+    container.innerHTML = state.history.map(h => `
         <div class="card history-card">
-            <div class="history-header">
-                <span>${h.data}</span>
-                <strong>Vol: ${h.volume}</strong>
-            </div>
-            ${h.exercicios.map(ex => `
-                <div class="history-ex-row">
-                    ${ex.nome} • ${ex.sets.length} séries 
-                    <small>(${ex.sets.map(s => s.reps).join('-')})</small>
-                </div>
-            `).join('')}
+            <div class="history-header"><strong>${h.data}</strong> <span>Vol: ${h.volume}</span></div>
+            ${h.exercicios.map(ex => `<div>${ex.nome} (${ex.sets.length} sets)</div>`).join('')}
         </div>
     `).join('');
 }
@@ -267,18 +239,14 @@ function updateUI() {
     document.getElementById('nivel-text').innerText = `Nível ${state.nivel}`;
     document.getElementById('display-nivel').innerText = `Lv. ${state.nivel}`;
     document.getElementById('xp-text').innerText = `${state.xp} / 100 XP`;
-    
     const perc = state.xp + '%';
     document.getElementById('xp-fill-main').style.width = perc;
     document.getElementById('mini-xp-fill').style.width = perc;
-    
     document.getElementById('streak-count').innerText = state.streak;
     
-    if(state.pesoHist.length > 0) {
+    if(state.pesoHist.length > 0) 
         document.getElementById('last-weight').innerText = state.pesoHist[state.pesoHist.length-1].valor + "kg";
-    }
 
-    // Render Calendar
     const cal = document.getElementById('calendar');
     cal.innerHTML = '';
     state.calendar.slice(-14).forEach(d => {
@@ -286,10 +254,8 @@ function updateUI() {
         div.className = 'day ' + (d ? 'done' : '');
         cal.appendChild(div);
     });
-
     save();
 }
-
 init();
 </script>
 </body>
